@@ -624,7 +624,7 @@ The UI uses no component library: plain React with one stylesheet ([`index.css`]
 
 ## 16. Testing and evaluation
 
-**Automated tests** (`cd app && npm test`, 72 tests, Vitest + fast-check):
+**Automated tests** (`cd app && npm test`, 80 tests, Vitest + fast-check):
 
 ```mermaid
 flowchart LR

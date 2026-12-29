@@ -190,13 +190,13 @@ export interface FeedbackPoint {
 
 export function sheetFeedbackPrompt(question: string, answerKey: string, answer: string, lost: FeedbackPoint[]): string {
   const pts = lost
-    .map((p, i) => `${i + 1}. ${p.text} (${p.result === 'mixup' && p.mistake ? `wrong idea: ${p.mistake}` : p.result})`)
+    .map((p, i) => `${i + 1}. ${p.text} (${p.result !== 'mixup' ? p.result : p.mistake ? `wrong idea: ${p.mistake}` : 'the student answer states a wrong idea here'})`)
     .join('\n');
   return (
     `Question: ${question}\nCorrect answer: ${answerKey}\nStudent answer:\n"""\n${answer}\n"""\n` +
     `The student lost marks on these points:\n${pts}\n` +
     'For each point, in order: studentWrote = the exact words from the student answer that relate to it (empty if they wrote nothing on it); ' +
-    'correction = the correct idea in one short sentence; why = one short sentence on why it matters. ' +
+    'correction = the correct idea in one short sentence, taken from the correct answer and never repeating the student\'s wrong idea; why = one short sentence on why it matters. ' +
     'Then overall = one kind, specific sentence of feedback for this answer. Return JSON only.'
   );
 }

@@ -56,4 +56,4 @@ To run the on-device version in Chrome with Gemini Nano, start the app with `npm
 
 - Only the anonymised marks file (`Student_1`, `Anonymous_1`, ...) is used by our scripts. `Student_MCQ.csv` from the dataset contains real names and ID numbers and is never read.
 - During evaluation, masked page images were sent to Gemini through Firebase AI Logic. In the app itself, student sheets are read on the laptop by Gemini Nano.
-- No text, image, name or mark from this dataset appears in the app or the demo class. The demo video shows one handwritten page in its opening, credited on screen, with the name and ID removed.
+- No text, image, name or mark from this dataset appears in the app, the demo class or the video.

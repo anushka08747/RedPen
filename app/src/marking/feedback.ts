@@ -6,6 +6,7 @@ import { NeedsConsentError, runAI } from '../ai/hybrid';
 import { feedbackPrompt, sheetFeedbackPrompt, type FeedbackPoint } from '../ai/prompts';
 import { feedbackSchema, sheetFeedbackSchema } from '../ai/schemas';
 import { isMcqQuestion } from '../core/detail';
+import { repeatsAnswer } from '../core/mixupChoice';
 import { evidenceInTranscript } from '../core/verifier';
 import type { SchemeQuestion } from '../core/types';
 import { store, type QuestionFeedback, type QuestionWork, type SheetRecord } from '../data/localStore';
@@ -29,7 +30,7 @@ export function lostPoints(q: SchemeQuestion, w: QuestionWork): LostPoint[] {
         text: p.text,
         result: r?.result ?? 'missing',
         lost: Math.max(0, p.marks - got),
-        mistake: r?.mixupId ? p.mixups.find((m) => m.id === r.mixupId)?.description : undefined,
+        mistake: r?.result === 'mixup' && r.mixupId ? p.mixups.find((m) => m.id === r.mixupId)?.description : undefined,
         evidence: r?.evidence,
       };
     })
@@ -68,7 +69,10 @@ export async function writeSheetFeedback(
           const quoted = !!n.studentWrote.trim() && evidenceInTranscript(n.studentWrote, w.text);
           // An unverifiable quote is replaced by the verified marking evidence, or dropped.
           const studentWrote = quoted ? n.studentWrote.trim() : l.evidence && evidenceInTranscript(l.evidence, w.text) ? l.evidence : '';
-          return { pointId: l.pointId, studentWrote, correction: n.correction.trim() || l.text, why: n.why.trim(), quoted: !!studentWrote };
+          // A "correction" that only repeats the student's words is replaced by the approved answer key.
+          const repeated = repeatsAnswer(n.correction, w.text);
+          const correction = repeated ? q.answerKey?.trim() || l.text : n.correction.trim() || l.text;
+          return { pointId: l.pointId, studentWrote, correction, why: repeated ? '' : n.why.trim(), quoted: !!studentWrote };
         }),
         overall: r.data.overall.trim(),
         where: r.where,

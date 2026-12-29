@@ -357,7 +357,7 @@ npm run dev                     # http://localhost:5173
 
 ### Automated tests
 
-`npm test` runs 72 tests in 17 files (Vitest + fast-check):
+`npm test` runs 80 tests in 19 files (Vitest + fast-check):
 
 | Area | What is checked |
 |---|---|

@@ -164,6 +164,10 @@ export async function runAI<T>(req: AIRequest): Promise<AIResult<T>> {
     if (e instanceof NeedsConsentError) throw new NeedsConsentError(req.purpose);
     throw e;
   }
+  // With no built-in AI in the browser, the SDK has no on-device adapter and sends ONLY_ON_DEVICE
+  // requests to the cloud. Stop here, before anything leaves the laptop.
+  if (mode === InferenceMode.ONLY_ON_DEVICE && !('LanguageModel' in globalThis)) throw new NeedsConsentError(req.purpose);
+
   const model = buildModel(mode, req.schema, req.purpose);
   const started = performance.now();
   let lastErrors: string[] = [];

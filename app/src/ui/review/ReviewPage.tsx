@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { computeTotals, suggestedMarks } from '../../core/marks';
+import { suggestMixup } from '../../core/mixupChoice';
 import type { FinalResult, PointResult, SchemeQuestion } from '../../core/types';
 import { sheetId, store, type QuestionWork, type SheetRecord, type TestRecord } from '../../data/localStore';
 import { go, useStore } from '../shared/hooks';
@@ -183,6 +184,7 @@ function PointRow({
   color,
   locked,
   onResult,
+  onMixup,
   onMarks,
 }: {
   q: SchemeQuestion;
@@ -191,6 +193,7 @@ function PointRow({
   color: string;
   locked: boolean;
   onResult: (v: FinalResult) => void;
+  onMixup: (id: string | undefined) => void;
   onMarks: (m: number) => void;
 }) {
   const pt = q.points.find((p) => p.id === pr.pointId)!;
@@ -204,7 +207,25 @@ function PointRow({
             <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: color, marginRight: 6, boxShadow: '0 0 0 1px var(--line)' }} />
             {pt.text}
           </p>
-          {mix && <p className="tiny" style={{ color: 'var(--red)', marginTop: 4 }}>Mix-up: {mix.description}</p>}
+          {pr.result === 'mixup' && !locked && pt.mixups.length > 0 ? (
+            <label className="tiny" style={{ display: 'block', color: 'var(--red)', marginTop: 4 }}>
+              Which mix-up?{' '}
+              <select
+                value={mix?.id ?? ''}
+                onChange={(e) => onMixup(e.target.value || undefined)}
+                style={{ width: '100%', marginTop: 2, padding: '4px 8px', fontSize: '0.8rem' }}
+              >
+                <option value="">Something else</option>
+                {pt.mixups.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.description}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            pr.result === 'mixup' && mix && <p className="tiny" style={{ color: 'var(--red)', marginTop: 4 }}>Mix-up: {mix.description}</p>
+          )}
           {pr.reason && <p className="tiny muted" style={{ marginTop: 4 }}>{pr.decidedBy === 'code' ? 'Checked by code: ' : ''}{pr.reason}</p>}
           {pr.result === 'needs_review' && pr.evidence && <p className="tiny muted" style={{ marginTop: 4 }}>AI quoted: “{pr.evidence}” (not found in the answer)</p>}
         </div>
@@ -316,12 +337,20 @@ export function ReviewPage({ testId, studentId }: { testId: string; studentId: s
     });
   }
   function setResult(qNo: string, pid: string, v: FinalResult) {
-    const pt = test!.scheme.find((s) => s.qNo === qNo)!.points.find((p) => p.id === pid)!;
+    const sq = test!.scheme.find((s) => s.qNo === qNo)!;
+    const pt = sq.points.find((p) => p.id === pid)!;
     update(qNo, (q) => ({
       ...q,
-      results: q.results.map((r) => (r.pointId === pid ? { ...r, result: v, decidedBy: 'teacher', reason: undefined } : r)),
+      results: q.results.map((r) =>
+        r.pointId === pid
+          ? { ...r, result: v, mixupId: v === 'mixup' ? suggestMixup(pt, q.text, sq.question, sq.answerKey) : undefined, decidedBy: 'teacher', reason: undefined }
+          : r,
+      ),
       marks: { ...q.marks, [pid]: suggestedMarks(v, pt.marks) },
     }));
+  }
+  function setMixup(qNo: string, pid: string, mixupId: string | undefined) {
+    update(qNo, (q) => ({ ...q, results: q.results.map((r) => (r.pointId === pid ? { ...r, mixupId, decidedBy: 'teacher' } : r)) }));
   }
   function setMarks(qNo: string, pid: string, m: number) {
     update(qNo, (q) => ({ ...q, marks: { ...q.marks, [pid]: m } }));
@@ -479,6 +508,7 @@ export function ReviewPage({ testId, studentId }: { testId: string; studentId: s
                     color={COLORS[i % COLORS.length]}
                     locked={locked}
                     onResult={(v) => setResult(q.qNo, pr.pointId, v)}
+                    onMixup={(id) => setMixup(q.qNo, pr.pointId, id)}
                     onMarks={(m) => setMarks(q.qNo, pr.pointId, m)}
                   />
                 ))}
